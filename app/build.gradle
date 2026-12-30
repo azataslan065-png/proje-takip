@@ -1,0 +1,31 @@
+plugins { id 'com.android.application' }
+// Sürüm numarası GitHub Actions'ın derleme numarasından gelir; telefona üst üste kurulabilsin diye artar.
+def derleme = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
+android {
+    namespace 'tr.azat.projepanosu'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'tr.azat.projepanosu.test'
+        minSdk 24
+        targetSdk 34
+        versionCode derleme
+        versionName "test-" + derleme
+    }
+    signingConfigs {
+        // TEST imzası: depodaki sabit test anahtarı (şifresi "android", hata ayıklama anahtarı gibi gizli değildir).
+        // Sabit olduğu için her yeni test APK'sı eskisinin üstüne kurulur. Kök sürüm için gerçek anahtar ayrıca kurulmalı.
+        imza {
+            storeFile file("test-imza.keystore")
+            storePassword "android"
+            keyAlias "androiddebugkey"
+            keyPassword "android"
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.imza
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

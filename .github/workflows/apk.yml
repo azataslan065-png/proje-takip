@@ -1,0 +1,32 @@
+# Proje Panosu TEST APK'sı. main'e her itişte ya da elle derlenir; "test" sürümüne yüklenir.
+# Kök/Uygulama Merkezi'ne yüklenmez (AZAT'ın onayı gerekir).
+name: APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  derle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.14.3' }
+      - name: Derle
+        run: gradle :app:assembleRelease --no-daemon --stacktrace 2>&1 | tail -60
+      - name: Yayinla
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir out
+          cp app/build/outputs/apk/release/*.apk out/Proje-Panosu-Test.apk
+          ls -la out
+          gh release delete test -y --cleanup-tag 2>/dev/null || true
+          sleep 5
+          gh release create test out/Proje-Panosu-Test.apk --title "Proje Panosu test APK (derleme $GITHUB_RUN_NUMBER)" --notes "Test sürümü. Panoyu tam ekran açar; ilk açılışta Claude'a bir kez giriş gerekir." --prerelease
+      - uses: actions/upload-artifact@v4
+        with: { name: Proje-Panosu-Test, path: out/Proje-Panosu-Test.apk }
