@@ -3,6 +3,7 @@
 Claude'daki canlı **Proje Panosu**nu (https://claude.ai/artifact/P6FksGq3Pzg6LoYvKQTvV6) tam ekran açan Android kabuğu.
 Panodaki veriler canlıdır; uygulama yalnız sayfayı açar, güncellemek için yeni APK gerekmez.
 
+- Panodaki "Uygulama APK" ya da bir projenin APK düğmesi dosyayı uygulamanın içinde indirir; iner inmez kurulum ekranı açılır (ilk seferde "bilinmeyen uygulamaları yükleme" izni istenir). GitHub sürüm sayfası verilirse içindeki .apk kendiliğinden bulunur; gizli depolarda bu olmaz.
 - İlk açılışta Claude hesabına bir kez giriş yapılır, giriş hatırlanır. Google girişi WebView'da engellenirse e-posta koduyla giriş yapılır. Uygulamada ek düğme yok; Claude'un üst şeridi gizlenir, yenilemek için pano aşağı çekilir.
 - Sayfada yakınlaştırma kapalı; geri tuşu sayfada geri gider; video ve önizleme tam ekran açılır.
 - APK: GitHub Actions (`.github/workflows/apk.yml`) derler, `test` sürümüne yükler. Kök/Uygulama Merkezi'ne yüklemek AZAT'ın onayına bağlıdır.

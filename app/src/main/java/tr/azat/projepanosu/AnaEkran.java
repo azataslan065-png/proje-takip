@@ -1,6 +1,23 @@
 package tr.azat.projepanosu;
 
 import android.app.Activity;
+import android.app.DownloadManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.IntentFilter;
+import android.database.Cursor;
+import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.Message;
+import android.provider.Settings;
+import android.widget.Toast;
+import java.io.File;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import android.content.SharedPreferences;
 import android.content.Intent;
 import android.graphics.Color;
@@ -28,6 +45,8 @@ import android.widget.TextView;
  * - Video ve önizleme tam ekranı (onShowCustomView) desteklenir.
  * - Geri tuşu: tam ekrandan çık, sonra sayfada geri git, en son uygulamadan çık.
  * - Ekranda uygulamaya ait düğme yok; yenilemek için panoyu aşağı çek.
+ * - APK bağlantıları (.apk dosyası ya da GitHub sürüm sayfası) uygulamanın içinde indirilir,
+ *   iner inmez Android'in kurulum ekranı açılır. Sürüm sayfası verilirse içindeki .apk kendiliğinden bulunur.
  */
 public class AnaEkran extends Activity {
     static final String PANO = "https://claude.ai/artifact/P6FksGq3Pzg6LoYvKQTvV6";
@@ -70,6 +89,9 @@ public class AnaEkran extends Activity {
         kok.addView(hata, new FrameLayout.LayoutParams(-1, -1));
 
         setContentView(kok);
+        IntentFilter f = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+        if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(indirmeBitti, f, Context.RECEIVER_EXPORTED);
+        else registerReceiver(indirmeBitti, f);
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -82,22 +104,16 @@ public class AnaEkran extends Activity {
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
         s.setTextZoom(100);
-        s.setSupportMultipleWindows(false);
+        s.setSupportMultipleWindows(true); // target=_blank bağlantıları da yakalanır (APK düğmesi, denetim sohbeti)
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
 
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-                Uri u = r.getUrl();
-                String h = u.getHost() == null ? "" : u.getHost();
-                String sema = u.getScheme() == null ? "" : u.getScheme();
-                if (!sema.equals("https")) { disariAc(u.toString()); return true; }
-                // Claude ve girişi uygulamada kalır; GitHub (APK indirme) gibi diğer siteler tarayıcıda açılır.
-                if (h.equals("claude.ai") || h.endsWith(".claude.ai") || h.endsWith("anthropic.com") || h.endsWith("claudeusercontent.com")
-                        || h.equals("accounts.google.com") || h.endsWith(".google.com") || h.endsWith("gstatic.com")) return false;
-                disariAc(u.toString());
-                return true;
+                // Panonun kendi çerçevesindeki iç gezinmeler (about:, blob: vb.) olduğu gibi kalır; yalnız APK bağlantısı yakalanır.
+                if (!r.isForMainFrame() && !apkBaglantisi(r.getUrl())) return false;
+                return !uygulamadaKalir(r.getUrl()) && yonlendir(r.getUrl());
             }
             @Override
             public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
@@ -109,7 +125,11 @@ public class AnaEkran extends Activity {
                 v.evaluateJavascript(SERIT_GIZLE, null);
             }
         });
-        web.setDownloadListener((url, ua, cd, mime, len) -> disariAc(url));
+        web.setDownloadListener((url, ua, cd, mime, len) -> {
+            boolean apk = "application/vnd.android.package-archive".equals(mime) || url.toLowerCase().contains(".apk")
+                    || (cd != null && cd.toLowerCase().contains(".apk"));
+            if (apk) apkIndir(url); else disariAc(url);
+        });
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onShowCustomView(View view, CustomViewCallback cb) {
@@ -123,6 +143,23 @@ public class AnaEkran extends Activity {
             }
             @Override
             public void onHideCustomView() { tamEkrandanCik(); }
+            /* Yeni pencere isteyen bağlantı (target=_blank): adresi yakala, yeni pencere açma. */
+            @Override
+            public boolean onCreateWindow(WebView v, boolean dialog, boolean jest, Message sonuc) {
+                WebView gecici = new WebView(AnaEkran.this);
+                gecici.setWebViewClient(new WebViewClient() {
+                    @Override
+                    public boolean shouldOverrideUrlLoading(WebView g, WebResourceRequest r) {
+                        Uri u = r.getUrl();
+                        if (uygulamadaKalir(u)) web.loadUrl(u.toString()); else yonlendir(u);
+                        g.destroy();
+                        return true;
+                    }
+                });
+                ((WebView.WebViewTransport) sonuc.obj).setWebView(gecici);
+                sonuc.sendToTarget();
+                return true;
+            }
         });
 
         if (b != null) web.restoreState(b); else web.loadUrl(PANO);
@@ -150,6 +187,135 @@ public class AnaEkran extends Activity {
         }
     }
 
+    /* Claude ve girişi uygulamada kalır. */
+    static boolean uygulamadaKalir(Uri u) {
+        String h = u.getHost() == null ? "" : u.getHost();
+        if (!"https".equals(u.getScheme()) || apkBaglantisi(u)) return false;
+        return h.equals("claude.ai") || h.endsWith(".claude.ai") || h.endsWith("anthropic.com") || h.endsWith("claudeusercontent.com")
+                || h.equals("accounts.google.com") || h.endsWith(".google.com") || h.endsWith("gstatic.com");
+    }
+
+    /* .apk dosyası ya da GitHub sürüm sayfası mı? */
+    static boolean apkBaglantisi(Uri u) {
+        String yol = u.getPath() == null ? "" : u.getPath().toLowerCase();
+        if (yol.endsWith(".apk")) return true;
+        return "github.com".equals(u.getHost()) && yol.matches("^/[^/]+/[^/]+/releases/(tag/[^/]+|latest|download/[^/]+/[^/]+)/?$");
+    }
+
+    /* Uygulamada kalmayan adres: APK ise içeride indir, değilse tarayıcıda aç. Her zaman true döner. */
+    boolean yonlendir(Uri u) {
+        if ("https".equals(u.getScheme()) && apkBaglantisi(u)) apkIndir(u.toString()); else disariAc(u.toString());
+        return true;
+    }
+
+    static final String APK_TUR = "application/vnd.android.package-archive";
+    final Handler ana = new Handler(Looper.getMainLooper());
+    long bekleyenIndirme = -1;
+    File kurulacak;
+
+    void uyar(String m) { ana.post(() -> Toast.makeText(this, m, Toast.LENGTH_LONG).show()); }
+
+    /* Sürüm sayfasıysa GitHub'dan .apk dosyasının doğrudan adresini bulur, sonra indirir. */
+    void apkIndir(String adres) {
+        uyar("APK indiriliyor…");
+        new Thread(() -> {
+            try {
+                String dogrudan = adres;
+                Uri u = Uri.parse(adres);
+                String yol = u.getPath() == null ? "" : u.getPath();
+                if ("github.com".equals(u.getHost()) && (yol.contains("/releases/tag/") || yol.matches("^/[^/]+/[^/]+/releases/latest/?$"))) {
+                    String[] p = yol.split("/");
+                    String api = "https://api.github.com/repos/" + p[1] + "/" + p[2] + "/releases/"
+                            + (yol.contains("/tag/") ? "tags/" + p[5] : "latest");
+                    dogrudan = null;
+                    HttpURLConnection c = (HttpURLConnection) new URL(api).openConnection();
+                    c.setRequestProperty("Accept", "application/vnd.github+json");
+                    c.setConnectTimeout(15000); c.setReadTimeout(15000);
+                    if (c.getResponseCode() == 200) {
+                        InputStream in = c.getInputStream();
+                        java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+                        byte[] t = new byte[8192]; int n; while ((n = in.read(t)) > 0) o.write(t, 0, n);
+                        JSONArray varliklar = new JSONObject(o.toString("UTF-8")).getJSONArray("assets");
+                        for (int i = 0; i < varliklar.length(); i++) {
+                            JSONObject v = varliklar.getJSONObject(i);
+                            if (v.getString("name").toLowerCase().endsWith(".apk")) { dogrudan = v.getString("browser_download_url"); break; }
+                        }
+                    }
+                    c.disconnect();
+                    if (dogrudan == null) {
+                        uyar("Bu sürümde APK bulunamadı ya da depo gizli. Sürüm sayfası tarayıcıda açılıyor.");
+                        ana.post(() -> disariAc(adres));
+                        return;
+                    }
+                }
+                final String son = dogrudan;
+                ana.post(() -> indirmeyiBaslat(son));
+            } catch (Exception e) {
+                uyar("APK indirilemedi: " + e.getMessage());
+            }
+        }).start();
+    }
+
+    void indirmeyiBaslat(String adres) {
+        try {
+            String ad = Uri.parse(adres).getLastPathSegment();
+            if (ad == null || !ad.toLowerCase().endsWith(".apk")) ad = "indirilen.apk";
+            File klasor = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+            File eski = new File(klasor, ad);
+            if (eski.exists()) eski.delete();
+            DownloadManager.Request q = new DownloadManager.Request(Uri.parse(adres))
+                    .setTitle(ad)
+                    .setDescription("Proje Panosu")
+                    .setMimeType(APK_TUR)
+                    .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                    .setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, ad);
+            String cerez = CookieManager.getInstance().getCookie(adres);
+            if (cerez != null) q.addRequestHeader("Cookie", cerez);
+            DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            bekleyenIndirme = dm.enqueue(q);
+            uyar(ad + " iniyor. Bitince kurulum ekranı açılacak.");
+        } catch (Exception e) {
+            uyar("İndirme başlatılamadı: " + e.getMessage());
+        }
+    }
+
+    final BroadcastReceiver indirmeBitti = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context c, Intent i) {
+            long id = i.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1);
+            if (id == -1 || id != bekleyenIndirme) return;
+            bekleyenIndirme = -1;
+            DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            try (Cursor k = dm.query(new DownloadManager.Query().setFilterById(id))) {
+                if (k == null || !k.moveToFirst()) return;
+                int durum = k.getInt(k.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                String yer = k.getString(k.getColumnIndexOrThrow(DownloadManager.COLUMN_LOCAL_URI));
+                if (durum != DownloadManager.STATUS_SUCCESSFUL || yer == null) { uyar("APK inemedi. Bağlantıyı kontrol edip yeniden dene."); return; }
+                kurulacak = new File(Uri.parse(yer).getPath());
+                kur();
+            } catch (Exception e) {
+                uyar("APK açılamadı: " + e.getMessage());
+            }
+        }
+    };
+
+    /* Android'in kurulum ekranını açar; bilinmeyen uygulama izni yoksa önce izin ekranını açar. */
+    void kur() {
+        if (kurulacak == null || !kurulacak.exists()) return;
+        if (android.os.Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+            uyar("Kurmak için Proje Panosu'na \"bilinmeyen uygulamaları yükleme\" izni ver, sonra geri dön.");
+            try { startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))); }
+            catch (Exception e) { uyar("İzin ekranı açılamadı."); }
+            return; // onResume'da izin verildiyse kurulum açılır
+        }
+        File f = kurulacak;
+        kurulacak = null;
+        Uri u = Uri.parse("content://" + getPackageName() + ".apk/" + Uri.encode(f.getName()));
+        Intent k = new Intent(Intent.ACTION_VIEW).setDataAndType(u, APK_TUR)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+        try { startActivity(k); } catch (Exception e) { uyar("Kurulum ekranı açılamadı: " + e.getMessage()); }
+    }
+
     void disariAc(String url) {
         try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) { }
     }
@@ -163,5 +329,12 @@ public class AnaEkran extends Activity {
 
     @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
     @Override protected void onPause() { super.onPause(); CookieManager.getInstance().flush(); web.onPause(); }
-    @Override protected void onResume() { super.onResume(); web.onResume(); }
+    @Override protected void onResume() {
+        super.onResume(); web.onResume();
+        if (kurulacak != null && (android.os.Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls())) kur();
+    }
+    @Override protected void onDestroy() {
+        try { unregisterReceiver(indirmeBitti); } catch (Exception ignored) { }
+        super.onDestroy();
+    }
 }
