@@ -1,6 +1,7 @@
 package tr.azat.projepanosu;
 
 import android.app.Activity;
+import android.content.SharedPreferences;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
@@ -17,9 +18,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.Button;
 import android.widget.FrameLayout;
-import android.widget.PopupMenu;
 import android.widget.TextView;
 
 /**
@@ -28,7 +27,7 @@ import android.widget.TextView;
  * - Claude girişi WebView çerezlerinde kalır (bir kez giriş).
  * - Video ve önizleme tam ekranı (onShowCustomView) desteklenir.
  * - Geri tuşu: tam ekrandan çık, sonra sayfada geri git, en son uygulamadan çık.
- * - Sol alttaki küçük düğme: Yenile / Chrome'da aç (giriş WebView'da olmazsa yedek yol).
+ * - Ekranda uygulamaya ait düğme yok; yenilemek için panoyu aşağı çek.
  */
 public class AnaEkran extends Activity {
     static final String PANO = "https://claude.ai/artifact/P6FksGq3Pzg6LoYvKQTvV6";
@@ -37,10 +36,20 @@ public class AnaEkran extends Activity {
     View tamEkranGorunum;
     WebChromeClient.CustomViewCallback tamEkranGeri;
     TextView hata;
+    SharedPreferences ayar;
+    /* Claude'un üst şeridini gizler: pano sayfasındaki en büyük çerçeveyi (panonun kendisi) ekranın tamamına yayar.
+       Yalnız /artifact/ adreslerinde çalışır; giriş sayfalarına dokunmaz. */
+    static final String SERIT_GIZLE = "(function(){if(window.__panoTam)return;window.__panoTam=1;"
+        + "function f(){if(!/^\\/artifact\\//.test(location.pathname))return;var en=null,ea=0;document.querySelectorAll('iframe').forEach(function(i){var r=i.getBoundingClientRect(),a=r.width*r.height;if(a>ea){ea=a;en=i}});"
+        + "if(!en||ea<innerWidth*innerHeight*0.25)return;var s=en.style;if(s.getPropertyValue('position')==='fixed')return;"
+        + "['position:fixed','top:0','left:0','right:0','bottom:0','width:100vw','height:100vh','max-width:none','max-height:none','z-index:2147483646','border:0','border-radius:0','transform:none'].forEach(function(k){var p=k.split(':');s.setProperty(p[0],p[1],'important')});"
+        + "document.documentElement.style.background='#000';document.body.style.background='#000'}"
+        + "f();setInterval(f,700)})();";
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        ayar = getSharedPreferences("pano", MODE_PRIVATE);
         kok = new FrameLayout(this);
         kok.setBackgroundColor(Color.BLACK);
         web = new WebView(this);
@@ -60,30 +69,6 @@ public class AnaEkran extends Activity {
         hata.setOnClickListener(v -> { hata.setVisibility(View.GONE); web.reload(); });
         kok.addView(hata, new FrameLayout.LayoutParams(-1, -1));
 
-        Button menu = new Button(this);
-        menu.setText("⋮");
-        menu.setTextSize(18);
-        menu.setTextColor(Color.WHITE);
-        menu.setAlpha(0.55f);
-        menu.setBackgroundColor(Color.parseColor("#990f5a34"));
-        menu.setContentDescription("Menü");
-        int d = (int) (44 * getResources().getDisplayMetrics().density);
-        FrameLayout.LayoutParams mp = new FrameLayout.LayoutParams(d, d, Gravity.BOTTOM | Gravity.START);
-        mp.setMargins(d / 4, d / 4, d / 4, d / 2);
-        kok.addView(menu, mp);
-        menu.setOnClickListener(v -> {
-            PopupMenu p = new PopupMenu(this, v);
-            p.getMenu().add(0, 1, 0, "Yenile");
-            p.getMenu().add(0, 2, 1, "Chrome'da aç");
-            p.getMenu().add(0, 3, 2, "Panonun başına dön");
-            p.setOnMenuItemClickListener(i -> {
-                if (i.getItemId() == 1) web.reload();
-                else if (i.getItemId() == 2) disariAc(web.getUrl() != null ? web.getUrl() : PANO);
-                else web.loadUrl(PANO);
-                return true;
-            });
-            p.show();
-        });
         setContentView(kok);
 
         WebSettings s = web.getSettings();
@@ -119,7 +104,10 @@ public class AnaEkran extends Activity {
                 if (r.isForMainFrame()) hata.setVisibility(View.VISIBLE);
             }
             @Override
-            public void onPageFinished(WebView v, String url) { CookieManager.getInstance().flush(); }
+            public void onPageFinished(WebView v, String url) {
+                CookieManager.getInstance().flush();
+                v.evaluateJavascript(SERIT_GIZLE, null);
+            }
         });
         web.setDownloadListener((url, ua, cd, mime, len) -> disariAc(url));
         web.setWebChromeClient(new WebChromeClient() {

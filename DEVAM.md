@@ -11,4 +11,4 @@ Claude Duet ile normal Claude birbirinin yerine bu dosyadan devam eder. Kural he
 
 ## Durum (2026-12-30)
 - Yapıldı: WebView kabuğu (AnaEkran.java), simge, GitHub Actions derlemesi, sabit test imza anahtarı (depo sırları bu bağlantıdan yazılamadı).
-- Sıradaki: AZAT'ın telefonda ilk açılış ve giriş denemesi; Google girişi WebView'da olmazsa e-posta kodu ya da "Chrome'da aç".
+- Sıradaki: AZAT'ın telefonda ilk açılış ve giriş denemesi; Google girişi WebView'da olmazsa e-posta kodu. Derleme 2: sol alttaki menü kaldırıldı, Claude şeridi her zaman gizli; pano sayfası Kütüphane, denetim sohbeti düğmesi ve model ilerlemesi aldı.
