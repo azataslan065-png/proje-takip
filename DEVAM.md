@@ -1,3 +1,5 @@
+SIRA: Claude (1 Ocak 2027, 12:00)
+
 # DEVAM — Proje Takip (Proje Panosu APK)
 
 ## "limit" kuralı (AZAT, 2026-12-28)
@@ -30,15 +32,15 @@ Claude Duet ile normal Claude birbirinin yerine bu dosyadan devam eder. Kural he
 - app/src/main/java/tr/azat/projepanosu/AnaEkran.java, app/src/main/java/tr/azat/projepanosu/ApkDosyasi.java (yeni), app/src/main/AndroidManifest.xml, README.md
 - Pano yapıtı: index.html
 
-### Bekleyen karar (AZAT'ta)
-"Uygulama APK" düğmesi her projede o uygulamanın Uygulama Merkezi sayfasını mı açsın, yoksa test APK'sı GitHub'a mı konsun?
-- AZAT'ın 4 Aralık kuralı: test APK'ları GitHub'da yayınlanmaz, uygulamalara yalnız Uygulama Merkezi bağlantısıyla erişilir.
-- AZAT Yalıkent için "Koy" demişti, ama soru bu kural hatırlanmadan sorulmuştu; yükleme yapılmadı. Duet oturumunda GitHub sürümü açmak da engelli (403).
-- Öneri: Uygulama Merkezi sayfasını açsın. Yalıkent 6. test APK'sı yalnız Duet proje klasöründe (yalikent/adim4/Yalikent-Godot-Test-6.apk, 368 MB).
-- Not: SAHA'nın sürüm 44 test APK'sı saha deposunda herkese açık sürümde (godot-deneme); onu SAHA görevi koydu.
+### Karar (AZAT, 1 Ocak 2027)
+"Bunu hızlı test ve ilgili uygulamanın ilerlemesini detaylı görmek için tasarladık. Söz konusu kök sürüm buradan indirilemez; sadece test APK, kontrol için erişilebilir olacak."
+- "Uygulama APK" düğmesi test APK'sını doğrudan indirir; Uygulama Merkezi'ni açmaz.
+- Sayfa bunu zorlar (`testApk`, index.html): GitHub'da "apk", "kok", "latest" sürümü ya da Uygulama Merkezi adresi yazılırsa düğme kapalı kalır.
+- SAHA bağlı: godot-deneme/SAHA-Godot.apk (sürüm 45). Yalıkent BAĞLI DEĞİL: dosya yalnız Duet proje klasöründe (11. test APK'sı), ayrıca telefonda açılışta kapanıyor. Açılan sürüm çıkınca GTA deposunda test sürümüne konup ilerleme/yalikent.apk {ad, boyut, url} yazılır ("apk" etiketi kullanılmaz, o kök).
+- TALIMAT.md (Duet proje klasörü) bu karara göre güncellenmeli; normal Claude o klasöre erişemez.
 
 ### Sıradaki adım
-1. AZAT'ın cevabına göre: Uygulama Merkezi seçilirse ilerleme belgesine mağaza bağlantısı alanı ekle, düğmeyi ona bağla, TALIMAT.md'yi güncelle, her projenin bağlantısını yaz.
+1. (BİTTİ) Karar sayfaya işlendi. Kalan: çalışan Yalıkent test APK'sını bağla.
 2. AZAT telefonda derleme 3'ü dener: düğmeye dokun, iniyor mu, kurulum ekranı açılıyor mu.
 3. Bu makinede öykünücü ya da tarayıcı yoktu; kare ve video AZAT'ın telefonundan gelir.
 
