@@ -55,3 +55,9 @@ Claude Duet ile normal Claude birbirinin yerine bu dosyadan devam eder. Kural he
 - AZAT: "Biz sadece proje takip uygulamasını geliştireceğiz." (bu işte Yalıkent APK bağlama işi yapılmayacak)
 - main a638658, Actions derleme 4 başarılı: açılış yükleniyor göstergesi; bekleyen APK kurulumu uygulamaya dönünce açılır. Telefonda denenmedi.
 - Sırada: AZAT numaralı öneri listesinden seçecek.
+
+## 1 Ocak 2027 (12:50) — AZAT seçimi: 1-2-3-5-6-10-11 yapıldı
+- Uygulama (main 89f3bb1, derleme 5 başarılı, telefonda denenmedi): indirme çubuğu, simge kısayolları (SAHA, Beklenenler, Kütüphane), eski APK temizliği.
+- Pano (sürüm 1798796587-1469): karar düğmeleri (karar/ koleksiyonu), Beklenenler sekmesi, Yeni rozeti (apk.surum), süzgeç düzeltmesi. Tarayıcıda örnek veriyle denendi.
+- Kararlar kendiliğinden iletilmez: her görev işe başlarken karar/ koleksiyonunu okur (TALIMAT.md madde 0).
+- İşlenmemiş: saha 1, yalikent 2 karar (o projelerin görevleri işleyecek).

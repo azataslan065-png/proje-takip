@@ -7,6 +7,13 @@ Araçlar: `upload_asset` (dosya yükler, `opaque_id` verir), `db_get`, `db_write
 ## Proje adı (bolum)
 Küçük harf, rakam ve tire: `saha`, `yalikent`, `koy-hayati`, `model-uretme`… Yeni projede depo adını kullan. İlk kayıtla sekmesi kendiliğinden açılır. Görünen adı `ilerleme/<bolum>.ad` belirler.
 
+## 0. İşe başlarken ve her adımdan sonra: AZAT'ın kararları (`karar` koleksiyonu)
+`db_list` collection `karar`. `islendi:false` olan ve senin projene ait (`bolum`) her kaydı uygula. Bu belgeleri AZAT panodaki düğmelerle yazar.
+- `tur:"kayit"`: bir kayda verilen karar (`hedef` = kayıt kimliği, `metin` = başlığı). `karar`: `onay` (devam et), `sorun` (düzelt; ayrıntı `not`ta), `not` (yalnız not; oku ve gereğini yap).
+- `tur:"bekleyen"`: "Senden beklenenler" maddesi (`metin`). `karar`: `yaptim` (maddeyi `ilerleme/<bolum>.bekleyen` listesinden çıkar ve sıradaki adıma geç) ya da `not` (AZAT'ın cevabı; maddeyi ona göre düzenle).
+- İşledikten sonra aynı belgeye `merge` + `ifVersion` ile `{"islendi":true,"cevap":"Ne yaptığın, tek cümle"}` yaz. AZAT bunu düğmenin altında görür.
+- Not, o kaydın ya da maddenin işiyle ilgili istektir. Kök sürüme geçiş, silme ya da para gibi geri alınamaz bir iş istiyorsa sohbette ayrıca onay al.
+
 ## 1. Her adımda: kayıt (`kayit/<bolum>-<ts>`, op `set`)
 `ts` = o anki zaman, milisaniye.
 {"bolum":"saha","kim":"Claude","etiket":"Sürüm 45","baslik":"Kısa başlık","metin":"Ne yapıldı, telefonda denendi mi. Paragraf arası boş satır.","ts":1798790000000,"tur":"yenilik",
@@ -34,6 +41,7 @@ Bütün adımlar "bitti" olunca proje sekmelerden Kütüphane'ye geçer; yeni ka
 
 ## Kurallar
 - Başka projenin kaydına ve durumuna dokunma.
+- Yeni test APK'sında `apk.surum` alanını artır; düğmede "Yeni" rozeti böyle çıkar.
 - `apk.url` yalnız TEST APK'sı. Kök sürüm buradan indirilemez (sayfa "apk", "kok", "latest" sürümlerini ve Uygulama Merkezi'ni kapatır).
 - Denenmeyeni denenmiş gibi yazma. Şifre, anahtar ve kişisel bilgi yazma.
 - Türkçe ve kısa. Domuz görseli yok. Panoya yazmak sohbete dosya göndermenin yerine geçmez.
