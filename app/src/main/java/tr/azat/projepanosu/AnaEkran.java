@@ -36,6 +36,8 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 /**
@@ -55,6 +57,9 @@ public class AnaEkran extends Activity {
     View tamEkranGorunum;
     WebChromeClient.CustomViewCallback tamEkranGeri;
     TextView hata;
+    LinearLayout yukleniyor;
+    int yuklemeNo = 0;
+    boolean sayfaBitti, ekranda;
     SharedPreferences ayar;
     /* Claude'un üst şeridini gizler: pano sayfasındaki en büyük çerçeveyi (panonun kendisi) ekranın tamamına yayar.
        Yalnız /artifact/ adreslerinde çalışır; giriş sayfalarına dokunmaz. */
@@ -85,8 +90,24 @@ public class AnaEkran extends Activity {
         hata.setGravity(Gravity.CENTER);
         hata.setBackgroundColor(Color.parseColor("#0c1210"));
         hata.setVisibility(View.GONE);
-        hata.setOnClickListener(v -> { hata.setVisibility(View.GONE); web.reload(); });
+        hata.setOnClickListener(v -> { hata.setVisibility(View.GONE); yuklemeBasladi(); web.reload(); });
         kok.addView(hata, new FrameLayout.LayoutParams(-1, -1));
+
+        /* Açılış göstergesi: pano çizilene kadar siyah ekran yerine bu görünür. */
+        yukleniyor = new LinearLayout(this);
+        yukleniyor.setOrientation(LinearLayout.VERTICAL);
+        yukleniyor.setGravity(Gravity.CENTER);
+        yukleniyor.setBackgroundColor(Color.parseColor("#0c1210"));
+        yukleniyor.setClickable(true);
+        yukleniyor.addView(new ProgressBar(this));
+        TextView yazi = new TextView(this);
+        yazi.setText("Pano yükleniyor…");
+        yazi.setTextColor(Color.WHITE);
+        yazi.setTextSize(16);
+        yazi.setGravity(Gravity.CENTER);
+        yazi.setPadding(0, 32, 0, 0);
+        yukleniyor.addView(yazi, new LinearLayout.LayoutParams(-1, -2));
+        kok.addView(yukleniyor, new FrameLayout.LayoutParams(-1, -1));
 
         setContentView(kok);
         IntentFilter f = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
@@ -117,12 +138,13 @@ public class AnaEkran extends Activity {
             }
             @Override
             public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
-                if (r.isForMainFrame()) hata.setVisibility(View.VISIBLE);
+                if (r.isForMainFrame()) { yuklemeBitti(); hata.setVisibility(View.VISIBLE); }
             }
             @Override
             public void onPageFinished(WebView v, String url) {
                 CookieManager.getInstance().flush();
                 v.evaluateJavascript(SERIT_GIZLE, null);
+                sayfaBitti = true;
             }
         });
         web.setDownloadListener((url, ua, cd, mime, len) -> {
@@ -162,8 +184,38 @@ public class AnaEkran extends Activity {
             }
         });
 
+        yuklemeBasladi();
         if (b != null) web.restoreState(b); else web.loadUrl(PANO);
     }
+
+    /* Göstergeyi açar; pano çerçevesi yerine oturunca (giriş gibi başka sayfalarda sayfa bitince), en geç 20 sn'de kapatır. */
+    void yuklemeBasladi() {
+        sayfaBitti = false;
+        yukleniyor.setVisibility(View.VISIBLE);
+        yuklemeyiYokla(++yuklemeNo, 0);
+    }
+
+    void yuklemeyiYokla(final int no, final int deneme) {
+        ana.postDelayed(() -> {
+            if (no != yuklemeNo) return;
+            if (deneme >= 50) { yuklemeBitti(); return; }
+            if (!sayfaBitti) { yuklemeyiYokla(no, deneme + 1); return; }
+            web.evaluateJavascript(PANO_HAZIR, sonuc -> {
+                if (no != yuklemeNo) return;
+                // Çerçeve oturduktan sonra içeriğin çizilmesi için kısa bir pay.
+                if ("true".equals(sonuc)) ana.postDelayed(() -> { if (no == yuklemeNo) yuklemeBitti(); }, 800);
+                else yuklemeyiYokla(no, deneme + 1);
+            });
+        }, 400);
+    }
+
+    void yuklemeBitti() {
+        yuklemeNo++;
+        yukleniyor.setVisibility(View.GONE);
+    }
+
+    static final String PANO_HAZIR = "(function(){if(!/^\\/artifact\\//.test(location.pathname))return true;"
+        + "return Array.prototype.some.call(document.querySelectorAll('iframe'),function(i){return i.style.position==='fixed'})})()";
 
     void tamEkrandanCik() {
         if (tamEkranGorunum == null) return;
@@ -210,8 +262,6 @@ public class AnaEkran extends Activity {
 
     static final String APK_TUR = "application/vnd.android.package-archive";
     final Handler ana = new Handler(Looper.getMainLooper());
-    long bekleyenIndirme = -1;
-    File kurulacak;
 
     void uyar(String m) { ana.post(() -> Toast.makeText(this, m, Toast.LENGTH_LONG).show()); }
 
@@ -272,7 +322,9 @@ public class AnaEkran extends Activity {
             String cerez = CookieManager.getInstance().getCookie(adres);
             if (cerez != null) q.addRequestHeader("Cookie", cerez);
             DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-            bekleyenIndirme = dm.enqueue(q);
+            // Bekleyen kurulum kalıcı yazılır: uygulama kapansa da sonraki açılışta kurulum ekranı gelir.
+            ayar.edit().putLong("indirme", dm.enqueue(q)).putLong("indirmeZamani", System.currentTimeMillis())
+                    .putBoolean("izinSoruldu", false).apply();
             uyar(ad + " iniyor. Bitince kurulum ekranı açılacak.");
         } catch (Exception e) {
             uyar("İndirme başlatılamadı: " + e.getMessage());
@@ -283,33 +335,45 @@ public class AnaEkran extends Activity {
         @Override
         public void onReceive(Context c, Intent i) {
             long id = i.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1);
-            if (id == -1 || id != bekleyenIndirme) return;
-            bekleyenIndirme = -1;
-            DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-            try (Cursor k = dm.query(new DownloadManager.Query().setFilterById(id))) {
-                if (k == null || !k.moveToFirst()) return;
-                int durum = k.getInt(k.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
-                String yer = k.getString(k.getColumnIndexOrThrow(DownloadManager.COLUMN_LOCAL_URI));
-                if (durum != DownloadManager.STATUS_SUCCESSFUL || yer == null) { uyar("APK inemedi. Bağlantıyı kontrol edip yeniden dene."); return; }
-                kurulacak = new File(Uri.parse(yer).getPath());
-                kur();
-            } catch (Exception e) {
-                uyar("APK açılamadı: " + e.getMessage());
-            }
+            // Uygulama arka plandaysa Android kurulum ekranını açtırmaz; onResume'da açılır.
+            if (id != -1 && id == ayar.getLong("indirme", -1) && ekranda) bekleyeniKur();
         }
     };
 
-    /* Android'in kurulum ekranını açar; bilinmeyen uygulama izni yoksa önce izin ekranını açar. */
-    void kur() {
-        if (kurulacak == null || !kurulacak.exists()) return;
+    /* Bekleyen indirme bittiyse Android'in kurulum ekranını açar; bilinmeyen uygulama izni yoksa önce (bir kez) izin ekranını açar. */
+    void bekleyeniKur() {
+        long id = ayar.getLong("indirme", -1);
+        if (id == -1) return;
+        // Bir günden eski indirme kendiliğinden kurulmaya kalkmasın.
+        if (System.currentTimeMillis() - ayar.getLong("indirmeZamani", 0) > 24L * 60 * 60 * 1000) { bekleyeniSil(); return; }
+        DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+        try (Cursor k = dm.query(new DownloadManager.Query().setFilterById(id))) {
+            if (k == null || !k.moveToFirst()) { bekleyeniSil(); return; } // indirme iptal edilmiş
+            int durum = k.getInt(k.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+            if (durum == DownloadManager.STATUS_FAILED) { bekleyeniSil(); uyar("APK inemedi. Bağlantıyı kontrol edip yeniden dene."); return; }
+            if (durum != DownloadManager.STATUS_SUCCESSFUL) return; // hâlâ iniyor
+            String yer = k.getString(k.getColumnIndexOrThrow(DownloadManager.COLUMN_LOCAL_URI));
+            File f = yer == null ? null : new File(Uri.parse(yer).getPath());
+            if (f == null || !f.exists()) { bekleyeniSil(); return; }
+            kur(f);
+        } catch (Exception e) {
+            bekleyeniSil();
+            uyar("APK açılamadı: " + e.getMessage());
+        }
+    }
+
+    void bekleyeniSil() { ayar.edit().remove("indirme").remove("indirmeZamani").remove("izinSoruldu").apply(); }
+
+    void kur(File f) {
         if (android.os.Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+            if (ayar.getBoolean("izinSoruldu", false)) return;
+            ayar.edit().putBoolean("izinSoruldu", true).apply();
             uyar("Kurmak için Proje Panosu'na \"bilinmeyen uygulamaları yükleme\" izni ver, sonra geri dön.");
             try { startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))); }
             catch (Exception e) { uyar("İzin ekranı açılamadı."); }
             return; // onResume'da izin verildiyse kurulum açılır
         }
-        File f = kurulacak;
-        kurulacak = null;
+        bekleyeniSil();
         Uri u = Uri.parse("content://" + getPackageName() + ".apk/" + Uri.encode(f.getName()));
         Intent k = new Intent(Intent.ACTION_VIEW).setDataAndType(u, APK_TUR)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -328,12 +392,14 @@ public class AnaEkran extends Activity {
     }
 
     @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
-    @Override protected void onPause() { super.onPause(); CookieManager.getInstance().flush(); web.onPause(); }
+    @Override protected void onPause() { ekranda = false; super.onPause(); CookieManager.getInstance().flush(); web.onPause(); }
     @Override protected void onResume() {
         super.onResume(); web.onResume();
-        if (kurulacak != null && (android.os.Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls())) kur();
+        ekranda = true;
+        bekleyeniKur();
     }
     @Override protected void onDestroy() {
+        yuklemeNo++; // bekleyen yoklamaları durdur
         try { unregisterReceiver(indirmeBitti); } catch (Exception ignored) { }
         super.onDestroy();
     }
