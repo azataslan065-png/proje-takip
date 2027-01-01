@@ -65,3 +65,10 @@ Claude Duet ile normal Claude birbirinin yerine bu dosyadan devam eder. Kural he
 ## 1 Ocak 2027 (14:00) — Beklenenler kaldırıldı, Kütüphane yenilendi
 - Pano sürümü 1798800965-225f: Beklenenler sekmesi yok (Durum sekmesindeki maddeler ve düğmeler duruyor). Kütüphane: proje başına tek kart, dokununca biten işler; Kütüphane içindeki pano APK düğmesi kaldırıldı (yeni sürümde başlıkta çıkar).
 - main 1b3e265, derleme 6 başarılı: Beklenenler kısayolu yok. Telefonda denenmedi.
+
+## 1 Ocak 2027, 14:13 — derleme 7
+- İstek: "Bildirim hariç hepsini uygula, ardından APK'yi ver" (1-9, 11-16 numaralı öneriler).
+- Biten: pano sayfası (sürüm 1798801915-659f) ve TALIMAT.md güncellendi; uygulamaya dosya seçici; derleme arşivi test-<no>. main 475481e, Actions derlemesi 7 başarılı.
+- 13 (yeni işareti) zaten vardı (sekmedeki "N yeni").
+- Sınama: başsız tarayıcı, örnek veri, hepsi geçti. Telefonda denenmedi (fotoğraf seçici, pano kopyalama, indirme çubuğu, kısayollar).
+- Sırada: AZAT'ın telefon denemesi. Köke geçiş onaysız yapılmaz.
