@@ -37,11 +37,14 @@ Claude Duet ile normal Claude birbirinin yerine bu dosyadan devam eder. Kural he
 - "Uygulama APK" düğmesi test APK'sını doğrudan indirir; Uygulama Merkezi'ni açmaz.
 - Sayfa bunu zorlar (`testApk`, index.html): GitHub'da "apk", "kok", "latest" sürümü ya da Uygulama Merkezi adresi yazılırsa düğme kapalı kalır.
 - SAHA bağlı: godot-deneme/SAHA-Godot.apk (sürüm 45). Yalıkent BAĞLI DEĞİL: dosya yalnız Duet proje klasöründe (11. test APK'sı), ayrıca telefonda açılışta kapanıyor. Açılan sürüm çıkınca GTA deposunda test sürümüne konup ilerleme/yalikent.apk {ad, boyut, url} yazılır ("apk" etiketi kullanılmaz, o kök).
-- TALIMAT.md (Duet proje klasörü) bu karara göre güncellenmeli; normal Claude o klasöre erişemez.
+- Kural (AZAT, 1 Ocak 2027): hangi sohbet, proje, depo olursa olsun (sonradan açılanlar dahil) foto, video ve açıklama anında panoya yazılır.
+- Yazma talimatının TEK güncel hâli artık panonun içinde: yapıt b2e4dcff…, dosya TALIMAT.md (read_file ile okunur; kopyası bu dalda). Duet klasöründeki eski dosya geçersiz, oradan buna yönlendirilmeli.
+- Video önizlemesi (sürüm 1798795086-03a5): Android'in gerilmiş boş video simgesi görünüyordu. Karoda artık kapak fotoğrafı var (medya.kapak; eski 21 video index.html KAPAK listesinde), kapak yoksa kare videodan çıkarılır. Bilgisayarda denendi, telefonda AZAT'ın bakması bekleniyor.
+- Biten projeye yeni kayıt gelirse sekmesi geri gelir.
 
 ### Sıradaki adım
 1. (BİTTİ) Karar sayfaya işlendi. Kalan: çalışan Yalıkent test APK'sını bağla.
-2. AZAT telefonda derleme 3'ü dener: düğmeye dokun, iniyor mu, kurulum ekranı açılıyor mu.
+2. (BİTTİ 1 Ocak 12:04) AZAT derleme 3'ü denedi: SAHA APK'sı uygulama içinde indi, kurulum ekranı açıldı.
 3. Bu makinede öykünücü ya da tarayıcı yoktu; kare ve video AZAT'ın telefonundan gelir.
 
 ### Diğer kurallar
