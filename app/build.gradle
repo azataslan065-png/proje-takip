@@ -29,3 +29,7 @@ android {
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
+dependencies {
+    // Yalnız kısayol hedefini pano çerçevesine yazmak için
+    implementation 'androidx.webkit:webkit:1.11.0'
+}

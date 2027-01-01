@@ -12,6 +12,10 @@ import android.os.Looper;
 import android.os.Message;
 import android.provider.Settings;
 import android.widget.Toast;
+import androidx.webkit.ScriptHandler;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
+import java.util.Collections;
 import java.io.File;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
@@ -60,6 +64,10 @@ public class AnaEkran extends Activity {
     LinearLayout yukleniyor;
     int yuklemeNo = 0;
     boolean sayfaBitti, ekranda;
+    LinearLayout indirmeKutu;
+    TextView indirmeYazi;
+    ProgressBar indirmeCubuk;
+    ScriptHandler hedefBetigi;
     SharedPreferences ayar;
     /* Claude'un üst şeridini gizler: pano sayfasındaki en büyük çerçeveyi (panonun kendisi) ekranın tamamına yayar.
        Yalnız /artifact/ adreslerinde çalışır; giriş sayfalarına dokunmaz. */
@@ -109,7 +117,24 @@ public class AnaEkran extends Activity {
         yukleniyor.addView(yazi, new LinearLayout.LayoutParams(-1, -2));
         kok.addView(yukleniyor, new FrameLayout.LayoutParams(-1, -1));
 
+        /* İndirme çubuğu: ekranın altında, yalnız APK inerken görünür. */
+        indirmeKutu = new LinearLayout(this);
+        indirmeKutu.setOrientation(LinearLayout.VERTICAL);
+        indirmeKutu.setBackgroundColor(Color.parseColor("#0f5a34"));
+        int b1 = (int) (14 * getResources().getDisplayMetrics().density);
+        indirmeKutu.setPadding(b1, b1, b1, b1);
+        indirmeYazi = new TextView(this);
+        indirmeYazi.setTextColor(Color.WHITE);
+        indirmeYazi.setTextSize(15);
+        indirmeKutu.addView(indirmeYazi);
+        indirmeCubuk = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        indirmeCubuk.setMax(100);
+        indirmeKutu.addView(indirmeCubuk, new LinearLayout.LayoutParams(-1, -2));
+        indirmeKutu.setVisibility(View.GONE);
+        kok.addView(indirmeKutu, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+
         setContentView(kok);
+        if (ayar.getLong("indirme", -1) == -1) eskiApkleriSil(60L * 60 * 1000);
         IntentFilter f = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
         if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(indirmeBitti, f, Context.RECEIVER_EXPORTED);
         else registerReceiver(indirmeBitti, f);
@@ -185,8 +210,66 @@ public class AnaEkran extends Activity {
         });
 
         yuklemeBasladi();
-        if (b != null) web.restoreState(b); else web.loadUrl(PANO);
+        if (b != null) web.restoreState(b); else { hedefAyarla(getIntent()); web.loadUrl(PANO); }
     }
+
+    /* Simgedeki kısayollar: hedef sekme, sayfa betiklerinden önce panonun çerçevesine yazılır. */
+    void hedefAyarla(Intent i) {
+        String h = i == null ? null : i.getStringExtra("hedef");
+        if (hedefBetigi != null) { hedefBetigi.remove(); hedefBetigi = null; }
+        if (h != null && h.matches("[a-z0-9_-]{1,40}") && WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT))
+            hedefBetigi = WebViewCompat.addDocumentStartJavaScript(web,
+                    "if(window!==window.top)window.__panoHedef='" + h + "';", Collections.singleton("*"));
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        if (i.getStringExtra("hedef") == null) return;
+        hedefAyarla(i);
+        yuklemeBasladi();
+        web.loadUrl(PANO);
+    }
+
+    /* İndirme klasöründe verilen süreden eski APK'ları siler. */
+    void eskiApkleriSil(long yas) {
+        File klasor = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+        File[] L = klasor == null ? null : klasor.listFiles();
+        if (L == null) return;
+        for (File f : L)
+            if (f.getName().toLowerCase().endsWith(".apk") && System.currentTimeMillis() - f.lastModified() >= yas) f.delete();
+    }
+
+    /* Bekleyen indirmeyi yarım saniyede bir yoklar; bitince kurulum ekranına geçer. */
+    final Runnable indirmeIzle = new Runnable() {
+        @Override
+        public void run() {
+            ana.removeCallbacks(this);
+            long id = ayar.getLong("indirme", -1);
+            if (id == -1 || !ekranda) { indirmeKutu.setVisibility(View.GONE); return; }
+            DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            try (Cursor k = dm.query(new DownloadManager.Query().setFilterById(id))) {
+                if (k != null && k.moveToFirst()) {
+                    int durum = k.getInt(k.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                    if (durum != DownloadManager.STATUS_SUCCESSFUL && durum != DownloadManager.STATUS_FAILED) {
+                        long inen = k.getLong(k.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+                        long top = k.getLong(k.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+                        int yuzde = top > 0 ? (int) (inen * 100 / top) : 0;
+                        indirmeCubuk.setIndeterminate(top <= 0);
+                        indirmeCubuk.setProgress(yuzde);
+                        indirmeYazi.setText(durum == DownloadManager.STATUS_PAUSED ? "İndirme bekliyor, bağlantı aranıyor…"
+                                : "APK indiriliyor" + (top > 0 ? " %" + yuzde : "…"));
+                        indirmeKutu.setVisibility(View.VISIBLE);
+                        ana.postDelayed(this, 500);
+                        return;
+                    }
+                }
+            } catch (Exception ignored) { }
+            indirmeKutu.setVisibility(View.GONE);
+            bekleyeniKur();
+        }
+    };
 
     /* Göstergeyi açar; pano çerçevesi yerine oturunca (giriş gibi başka sayfalarda sayfa bitince), en geç 20 sn'de kapatır. */
     void yuklemeBasladi() {
@@ -311,6 +394,10 @@ public class AnaEkran extends Activity {
             String ad = Uri.parse(adres).getLastPathSegment();
             if (ad == null || !ad.toLowerCase().endsWith(".apk")) ad = "indirilen.apk";
             File klasor = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+            DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            long onceki = ayar.getLong("indirme", -1);
+            if (onceki != -1) dm.remove(onceki);
+            eskiApkleriSil(0);
             File eski = new File(klasor, ad);
             if (eski.exists()) eski.delete();
             DownloadManager.Request q = new DownloadManager.Request(Uri.parse(adres))
@@ -321,10 +408,10 @@ public class AnaEkran extends Activity {
                     .setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, ad);
             String cerez = CookieManager.getInstance().getCookie(adres);
             if (cerez != null) q.addRequestHeader("Cookie", cerez);
-            DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
             // Bekleyen kurulum kalıcı yazılır: uygulama kapansa da sonraki açılışta kurulum ekranı gelir.
             ayar.edit().putLong("indirme", dm.enqueue(q)).putLong("indirmeZamani", System.currentTimeMillis())
                     .putBoolean("izinSoruldu", false).apply();
+            indirmeIzle.run();
             uyar(ad + " iniyor. Bitince kurulum ekranı açılacak.");
         } catch (Exception e) {
             uyar("İndirme başlatılamadı: " + e.getMessage());
@@ -396,10 +483,11 @@ public class AnaEkran extends Activity {
     @Override protected void onResume() {
         super.onResume(); web.onResume();
         ekranda = true;
-        bekleyeniKur();
+        indirmeIzle.run();
     }
     @Override protected void onDestroy() {
         yuklemeNo++; // bekleyen yoklamaları durdur
+        ana.removeCallbacks(indirmeIzle);
         try { unregisterReceiver(indirmeBitti); } catch (Exception ignored) { }
         super.onDestroy();
     }
