@@ -12,3 +12,10 @@ Panodaki veriler canlıdır; uygulama yalnız sayfayı açar, güncellemek için
 - Sayfada yakınlaştırma kapalı; geri tuşu sayfada geri gider; video ve önizleme tam ekran açılır.
 - APK: GitHub Actions (`.github/workflows/apk.yml`) derler, `test` sürümüne yükler. Kök/Uygulama Merkezi'ne yüklemek AZAT'ın onayına bağlıdır.
 - Test APK'sı depodaki sabit test anahtarıyla (`app/test-imza.keystore`, şifre `android`) imzalanır, böylece yeni sürümler eskisinin üstüne kurulur. Kök sürüm için ayrı, gizli bir anahtar gerekir.
+
+## 1 Ocak 2027 eklenenler
+- Panodan yeni iş verme (fotoğraflı), proje beklet/devam, başa sabitleme, devir metni kopyalama
+- Tüm projelerde arama, kayıt sabitleme, karar geçmişi, "durmuş olabilir" uyarısı
+- Kütüphanede haftalık özet, biten işin görselleri, test APK düğmesi; yazı boyutu
+- Uygulama: panodaki "Fotoğraf ekle" dosya seçiciyi açar; her derleme `test-<no>` adıyla da saklanır
+

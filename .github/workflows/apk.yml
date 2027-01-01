@@ -28,5 +28,7 @@ jobs:
           gh release delete test -y --cleanup-tag 2>/dev/null || true
           sleep 5
           gh release create test out/Proje-Panosu-Test.apk --title "Proje Panosu test APK (derleme $GITHUB_RUN_NUMBER)" --notes "Test sürümü. Panoyu tam ekran açar; ilk açılışta Claude'a bir kez giriş gerekir." --prerelease
+          # Önceki sürüme dönülebilsin diye her derleme ayrıca kendi adıyla da saklanır.
+          gh release create "test-$GITHUB_RUN_NUMBER" out/Proje-Panosu-Test.apk --title "Proje Panosu test APK (derleme $GITHUB_RUN_NUMBER, arşiv)" --notes "Test sürümü arşivi." --prerelease
       - uses: actions/upload-artifact@v4
         with: { name: Proje-Panosu-Test, path: out/Proje-Panosu-Test.apk }

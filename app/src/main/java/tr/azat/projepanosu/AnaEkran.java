@@ -33,6 +33,7 @@ import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.webkit.CookieManager;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -69,6 +70,8 @@ public class AnaEkran extends Activity {
     ProgressBar indirmeCubuk;
     ScriptHandler hedefBetigi;
     SharedPreferences ayar;
+    ValueCallback<Uri[]> dosyaBekleyen;
+    static final int DOSYA_ISTEK = 7;
     /* Claude'un üst şeridini gizler: pano sayfasındaki en büyük çerçeveyi (panonun kendisi) ekranın tamamına yayar.
        Yalnız /artifact/ adreslerinde çalışır; giriş sayfalarına dokunmaz. */
     static final String SERIT_GIZLE = "(function(){if(window.__panoTam)return;window.__panoTam=1;"
@@ -190,6 +193,15 @@ public class AnaEkran extends Activity {
             }
             @Override
             public void onHideCustomView() { tamEkrandanCik(); }
+            /* Panodaki "Fotoğraf ekle": telefonun dosya seçicisini açar. */
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> sonuc, FileChooserParams p) {
+                if (dosyaBekleyen != null) dosyaBekleyen.onReceiveValue(null);
+                dosyaBekleyen = sonuc;
+                try { startActivityForResult(p.createIntent(), DOSYA_ISTEK); }
+                catch (Exception e) { dosyaBekleyen = null; uyar("Dosya seçici açılamadı."); return false; }
+                return true;
+            }
             /* Yeni pencere isteyen bağlantı (target=_blank): adresi yakala, yeni pencere açma. */
             @Override
             public boolean onCreateWindow(WebView v, boolean dialog, boolean jest, Message sonuc) {
@@ -211,6 +223,14 @@ public class AnaEkran extends Activity {
 
         yuklemeBasladi();
         if (b != null) web.restoreState(b); else { hedefAyarla(getIntent()); web.loadUrl(PANO); }
+    }
+
+    @Override
+    protected void onActivityResult(int istek, int kod, Intent veri) {
+        super.onActivityResult(istek, kod, veri);
+        if (istek != DOSYA_ISTEK || dosyaBekleyen == null) return;
+        dosyaBekleyen.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(kod, veri));
+        dosyaBekleyen = null;
     }
 
     /* Simgedeki kısayollar: hedef sekme, sayfa betiklerinden önce panonun çerçevesine yazılır. */
