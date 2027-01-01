@@ -50,3 +50,8 @@ Claude Duet ile normal Claude birbirinin yerine bu dosyadan devam eder. Kural he
 ### Diğer kurallar
 - Türkçe yaz. Bütün akışı uçtan uca kontrol et. Deneme karelerini ve ilgili videoyu sohbete dosya olarak gönder.
 - Domuz görseli yok. AZAT'ın örnek olarak verdiği Puan Tablosu index.html'i hiçbir yere yüklenmez.
+
+## 1 Ocak 2027 (12:45) — derleme 4
+- AZAT: "Biz sadece proje takip uygulamasını geliştireceğiz." (bu işte Yalıkent APK bağlama işi yapılmayacak)
+- main a638658, Actions derleme 4 başarılı: açılış yükleniyor göstergesi; bekleyen APK kurulumu uygulamaya dönünce açılır. Telefonda denenmedi.
+- Sırada: AZAT numaralı öneri listesinden seçecek.
