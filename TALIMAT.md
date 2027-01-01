@@ -16,6 +16,12 @@ Küçük harf, rakam ve tire: `saha`, `yalikent`, `koy-hayati`, `model-uretme`�
 - İşledikten sonra aynı belgeye `merge` + `ifVersion` ile `{"islendi":true,"cevap":"Ne yaptığın, tek cümle"}` yaz. AZAT bunu düğmenin altında görür.
 - Not, o kaydın ya da maddenin işiyle ilgili istektir. Kök sürüme geçiş, silme ya da para gibi geri alınamaz bir iş istiyorsa sohbette ayrıca onay al.
 
+### Görevler ve kim çalışıyor (AZAT, 1 Ocak 2027)
+Adlar: **Toprak** = Claude (`"toprak"`), **Ekin** = Claude Duet (`"ekin"`).
+- `canli/<bolum>`, `ilerleme/<bolum>` ve `kayit` yazarken `isci` alanını kendi adınla HER SEFERİNDE yaz. `kim` alanı eskisi gibi `Claude` kalır.
+- `karar` `tur:"is"` belgelerini işe başlarken ve HER ADIMDAN SONRA oku. `kime` boşsa ya da senin adınsa ve projen ise al: hemen `merge` ile `{"islendi":true,"alan":"<adın>","cevap":"Aldım: ne yapacağın"}` yaz, sonra yap. Başkasının adına yazılmışsa dokunma.
+- Görevdeki iş kök/canlıya geçiş, silme ya da para istiyorsa sohbette ayrıca onay al.
+
 ## 0b. Beklet (`ayar/<bolum>`)
 İşe başlamadan `db_get ayar/<bolum>`. `beklet:true` ise o projede çalışma; AZAT sohbette açıkça isterse çalış ve beklemede olduğunu söyle. `ust` ve `sabit` yalnız AZAT'ın görünüm ayarıdır, dokunma.
 

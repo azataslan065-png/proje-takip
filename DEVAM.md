@@ -72,3 +72,7 @@ Claude Duet ile normal Claude birbirinin yerine bu dosyadan devam eder. Kural he
 - 13 (yeni işareti) zaten vardı (sekmedeki "N yeni").
 - Sınama: başsız tarayıcı, örnek veri, hepsi geçti. Telefonda denenmedi (fotoğraf seçici, pano kopyalama, indirme çubuğu, kısayollar).
 - Sırada: AZAT'ın telefon denemesi. Köke geçiş onaysız yapılmaz.
+
+## 1 Ocak 2027, 16:21 — okuma, Toprak/Ekin, görev (Toprak)
+- Biten: pano sayfası 1798809619-cde7 + TALIMAT.md (isci, kime, alan alanları). APK değişmedi. Tarayıcı sınamaları geçti, telefonda denenmedi.
+- Bekleyen karar: AZAT otomatik görev kontrolü (zamanlanmış görev) istiyor mu, ne sıklıkla. Onaysız kurulmadı.
