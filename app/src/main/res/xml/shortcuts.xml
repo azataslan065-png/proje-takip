@@ -6,11 +6,6 @@
             <extra android:name="hedef" android:value="saha" />
         </intent>
     </shortcut>
-    <shortcut android:shortcutId="bekleyen" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/k_bekleyen">
-        <intent android:action="android.intent.action.VIEW" android:targetPackage="tr.azat.projepanosu.test" android:targetClass="tr.azat.projepanosu.AnaEkran">
-            <extra android:name="hedef" android:value="_bekleyen" />
-        </intent>
-    </shortcut>
     <shortcut android:shortcutId="kutuphane" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/k_kutuphane">
         <intent android:action="android.intent.action.VIEW" android:targetPackage="tr.azat.projepanosu.test" android:targetClass="tr.azat.projepanosu.AnaEkran">
             <extra android:name="hedef" android:value="_kutuphane" />

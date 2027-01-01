@@ -1,6 +1,5 @@
 <resources>
     <string name="ad">Proje Panosu (Test)</string>
     <string name="k_saha">SAHA</string>
-    <string name="k_bekleyen">Beklenenler</string>
     <string name="k_kutuphane">Kütüphane</string>
 </resources>
